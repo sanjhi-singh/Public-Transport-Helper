@@ -1,0 +1,8 @@
+{
+  "name": "Public Transport Helper",
+  "description": "City bus and train journey planner, static timetable explorer, safe stop ratings, missed departure helper, and emergency assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

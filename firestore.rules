@@ -1,0 +1,292 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isOptionalBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalDateString(val) {
+      return val is string && (val.size() == 0 || isValidDateString(val));
+    }
+
+    // Bounded array validation helpers
+    function isValidSavedRouteIds(arr) {
+      return arr is list
+        && arr.size() <= 50
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 64));
+    }
+
+    function isValidTripImages(arr) {
+      return arr is list
+        && arr.size() <= 4
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 1000));
+    }
+
+    // UserProfile validation blueprint
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'full_name', 'email', 'phone_number', 'country', 'state',
+          'city', 'address', 'postal_code', 'date_of_birth', 'profile_photo_url',
+          'preferred_language', 'high_contrast_mode', 'saved_route_ids',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'full_name', 'email', 'phone_number', 'country', 'state',
+          'city', 'address', 'postal_code', 'date_of_birth', 'profile_photo_url',
+          'preferred_language', 'high_contrast_mode', 'saved_route_ids',
+          'created_at', 'updated_at'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isOptionalBoundedString(data.phone_number, 30)
+        && isOptionalBoundedString(data.country, 80)
+        && isOptionalBoundedString(data.state, 80)
+        && isOptionalBoundedString(data.city, 80)
+        && isOptionalBoundedString(data.address, 300)
+        && isOptionalBoundedString(data.postal_code, 20)
+        && isOptionalBoundedString(data.date_of_birth, 20)
+        && isOptionalBoundedString(data.profile_photo_url, 1000)
+        && data.preferred_language in ['en', 'hi']
+        && data.high_contrast_mode is bool
+        && isValidSavedRouteIds(data.saved_route_ids)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    // TravelHistory validation blueprint
+    function isValidTravelHistory(data, tripId) {
+      return data.keys().hasAll([
+          'trip_id', 'uid', 'destination', 'starting_location', 'departure_date',
+          'return_date', 'number_of_travellers', 'travel_category', 'booking_id',
+          'booking_status', 'trip_description', 'images', 'trip_source',
+          'day_of_week', 'is_weekend', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'trip_id', 'uid', 'destination', 'starting_location', 'departure_date',
+          'return_date', 'number_of_travellers', 'travel_category', 'booking_id',
+          'booking_status', 'trip_description', 'images', 'trip_source',
+          'day_of_week', 'is_weekend', 'created_at', 'updated_at'
+        ])
+        && data.trip_id == tripId
+        && isValidId(data.trip_id)
+        && data.uid == request.auth.uid
+        && data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 150
+        && data.starting_location is string && data.starting_location.size() >= 2 && data.starting_location.size() <= 150
+        && isValidDateString(data.departure_date)
+        && isValidOptionalDateString(data.return_date)
+        && data.number_of_travellers is int
+        && data.number_of_travellers >= 1 && data.number_of_travellers <= 50
+        && data.travel_category is string && data.travel_category.size() >= 1 && data.travel_category.size() <= 60
+        && data.booking_status in ['Upcoming', 'Completed', 'Cancelled']
+        && isOptionalBoundedString(data.trip_description, 1000)
+        && isValidTripImages(data.images)
+        && data.trip_source in ['Manual', 'Booking']
+        && (
+          (data.trip_source == 'Manual' && data.booking_id == null)
+          || (data.trip_source == 'Booking' && isValidId(data.booking_id) && data.booking_id.size() <= 64)
+        )
+        && isOptionalBoundedString(data.day_of_week, 20)
+        && data.is_weekend is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    // Booking validation blueprint
+    function isValidBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'booking_id', 'uid', 'destination', 'starting_location', 'travel_date',
+          'return_date', 'number_of_travellers', 'travel_category', 'fare_amount',
+          'payment_status', 'booking_status', 'linked_trip_id',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'booking_id', 'uid', 'destination', 'starting_location', 'travel_date',
+          'return_date', 'number_of_travellers', 'travel_category', 'fare_amount',
+          'payment_status', 'booking_status', 'linked_trip_id',
+          'created_at', 'updated_at'
+        ])
+        && data.booking_id == bookingId
+        && isValidId(data.booking_id)
+        && data.booking_id.size() <= 64
+        && data.uid == request.auth.uid
+        && data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 150
+        && data.starting_location is string && data.starting_location.size() >= 2 && data.starting_location.size() <= 150
+        && isValidDateString(data.travel_date)
+        && isValidOptionalDateString(data.return_date)
+        && data.number_of_travellers is int
+        && data.number_of_travellers >= 1 && data.number_of_travellers <= 50
+        && data.travel_category is string && data.travel_category.size() >= 1 && data.travel_category.size() <= 60
+        && (data.fare_amount is int || data.fare_amount is float)
+        && data.fare_amount >= 0 && data.fare_amount <= 1000000
+        && data.payment_status in ['Paid', 'Pending', 'Refunded']
+        && data.booking_status in ['Confirmed', 'Completed', 'Cancelled']
+        && isValidId(data.linked_trip_id)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    // Collection 1: users/{userId} (PII strictly owner-only, list disabled)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isOwner(existing().uid)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          // Action: Update contact & profile details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'full_name', 'phone_number', 'country', 'state', 'city',
+            'address', 'postal_code', 'date_of_birth', 'profile_photo_url',
+            'updated_at'
+          ])
+          // Action: Sync language & contrast preferences
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'preferred_language', 'high_contrast_mode', 'updated_at'
+          ])
+          // Action: Update avatar URL only
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'profile_photo_url', 'updated_at'
+          ])
+          // Action: Sync saved transit route IDs
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'saved_route_ids', 'updated_at'
+          ])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Collection 2: travelHistory/{tripId}
+    match /travelHistory/{tripId} {
+      allow get: if isValidId(tripId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+
+      allow create: if isValidId(tripId)
+        && isSignedIn()
+        && isValidTravelHistory(incoming(), tripId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          incoming().trip_source == 'Manual'
+          || (
+            incoming().trip_source == 'Booking'
+            && existsAfter(/databases/$(database)/documents/bookings/$(incoming().booking_id))
+          )
+        );
+
+      allow update: if isValidId(tripId)
+        && isSignedIn()
+        && isValidTravelHistory(incoming(), tripId)
+        && isOwner(existing().uid)
+        && incoming().uid == existing().uid
+        && incoming().trip_id == existing().trip_id
+        && incoming().trip_source == existing().trip_source
+        && incoming().booking_id == existing().booking_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          // Action: Owner edits a Manual travel history entry
+          (
+            existing().trip_source == 'Manual'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'destination', 'starting_location', 'departure_date', 'return_date',
+              'number_of_travellers', 'travel_category', 'booking_status',
+              'trip_description', 'images', 'day_of_week', 'is_weekend', 'updated_at'
+            ])
+          )
+          // Action: Atomic cancellation sync when parent booking transitions to Cancelled
+          || (
+            existing().trip_source == 'Booking'
+            && existing().booking_status != 'Cancelled'
+            && incoming().booking_status == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['booking_status', 'updated_at'])
+            && getAfter(/databases/$(database)/documents/bookings/$(existing().booking_id)).data.booking_status == 'Cancelled'
+          )
+        );
+
+      allow delete: if isValidId(tripId)
+        && isSignedIn()
+        && isOwner(existing().uid)
+        && existing().trip_source == 'Manual';
+    }
+
+    // Collection 3: bookings/{bookingId}
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+
+      allow create: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidBooking(incoming(), bookingId)
+        && incoming().booking_status == 'Confirmed'
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && existsAfter(/databases/$(database)/documents/travelHistory/$(incoming().linked_trip_id));
+
+      allow update: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidBooking(incoming(), bookingId)
+        && isOwner(existing().uid)
+        && incoming().uid == existing().uid
+        && incoming().booking_id == existing().booking_id
+        && incoming().linked_trip_id == existing().linked_trip_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        // Terminal state guard: Cancelled bookings are locked
+        && existing().booking_status != 'Cancelled'
+        && (
+          // Action: Cancel booking atomically with linked travelHistory entry
+          (
+            incoming().booking_status == 'Cancelled'
+            && incoming().payment_status in ['Refunded', 'Pending']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'booking_status', 'payment_status', 'updated_at'
+            ])
+            && getAfter(/databases/$(database)/documents/travelHistory/$(existing().linked_trip_id)).data.booking_status == 'Cancelled'
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

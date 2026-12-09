@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backend Portal — Public Transport Helper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html.bw body { background-color: #000000 !important; color: #ffffff !important; }
+    html.bw .bw-surface { background-color: #000000 !important; color: #ffffff !important; border-color: #ffffff !important; }
+    html.bw .bw-muted { color: #e5e5e5 !important; }
+    html.bw .bw-btn-primary { background-color: #ffffff !important; color: #000000 !important; border-color: #ffffff !important; }
+    html.bw .bw-btn-secondary { background-color: #000000 !important; color: #ffffff !important; border-color: #ffffff !important; }
+    html.bw .bw-header { background-color: #000000 !important; border-bottom: 2px solid #ffffff !important; }
+    html.bw input, html.bw select { background-color: #000000 !important; color: #ffffff !important; border-color: #ffffff !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+  <!-- Dedicated Backend Portal Header -->
+  <header class="bw-header bg-[#1E3A8A] text-white sticky top-0 z-40 border-b border-blue-900">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <a href="./index.html" class="text-xs font-semibold text-blue-100 hover:text-white underline-offset-4 hover:underline whitespace-nowrap">
+          ← Back to Commuter App
+        </a>
+        <span class="font-bold text-base sm:text-lg tracking-tight truncate">
+          Public Transport Helper · Backend Portal
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="swagger-link" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener noreferrer" class="bw-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl border border-blue-700 bg-blue-900 text-xs font-semibold inline-flex items-center">
+          Swagger Docs ↗
+        </a>
+        <button type="button" id="theme-toggle-btn" class="bw-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl border border-blue-700 bg-blue-900 text-xs font-semibold whitespace-nowrap">
+          B&amp;W Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <!-- Toast -->
+    <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl"></div>
+
+    <!-- 1. Server URL & Full Health Diagnostics -->
+    <section class="bw-surface bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-bold">FastAPI Server &amp; SQLite Health Check</h1>
+          <p class="text-xs text-slate-600 bw-muted mt-1">Run live backend diagnostics (`GET /api/health/full`) separately from the commuter UI.</p>
+        </div>
+
+        <form id="api-url-form" class="flex flex-wrap items-center gap-2">
+          <input id="api-url-input" type="url" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" class="w-64 min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs font-mono" />
+          <button type="submit" class="bw-btn-primary min-h-[40px] px-4 rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold">
+            Run Health Check
+          </button>
+        </form>
+      </div>
+
+      <div id="health-status-box" class="text-xs text-slate-600 bw-muted">
+        Click "Run Health Check" to inspect SQLite database, JWT/Bcrypt auth, user profiles, travel history, and notifications storage.
+      </div>
+    </section>
+
+    <!-- 2. Account + Contact Details & Weekend Travel History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Auth & User Contact Details -->
+      <section class="lg:col-span-5 bw-surface bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">Account &amp; User Contact Details</h2>
+          <p class="text-xs text-slate-600 bw-muted mt-0.5">Sign in or register and manage phone &amp; emergency contact fields.</p>
+        </div>
+        <div id="backend-auth-container" class="space-y-4"></div>
+      </section>
+
+      <!-- Right: Weekend & Weekday Travel History -->
+      <section class="lg:col-span-7 bw-surface bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold">Weekend &amp; Weekday Travel History</h2>
+            <p class="text-xs text-slate-600 bw-muted mt-0.5">Record trips by date and filter Saturday/Sunday weekend history.</p>
+          </div>
+          <div id="history-controls" class="hidden flex items-center gap-2">
+            <div class="inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold">
+              <button type="button" id="filter-all-btn" class="px-2.5 py-1 rounded-md bg-[#1E3A8A] text-white bw-btn-primary">All</button>
+              <button type="button" id="filter-weekend-btn" class="px-2.5 py-1 rounded-md text-slate-700">Weekend Only</button>
+            </div>
+            <button type="button" id="clear-history-btn" class="text-xs font-semibold text-red-600 hover:underline">Clear</button>
+          </div>
+        </div>
+
+        <form id="log-trip-form" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-slate-200">
+          <select id="trip-origin" class="sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-slate-300 text-xs">
+            <option value="1">Main Campus Gate 1</option>
+            <option value="2">Engineering Block</option>
+            <option value="4">City Railway Station</option>
+            <option value="5">ISBT Bus Terminal</option>
+          </select>
+          <select id="trip-dest" class="sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-slate-300 text-xs">
+            <option value="5">ISBT Bus Terminal</option>
+            <option value="4">City Railway Station</option>
+            <option value="1">Main Campus Gate 1</option>
+            <option value="2">Engineering Block</option>
+          </select>
+          <input id="trip-date" type="date" value="2026-12-12" required class="sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-slate-300 text-xs" />
+          <select id="trip-mode" class="sm:col-span-3 min-h-[38px] px-2.5 rounded-xl border border-slate-300 text-xs">
+            <option value="bus">Bus</option>
+            <option value="train">Train</option>
+            <option value="all">All</option>
+          </select>
+          <input id="trip-notes" type="text" placeholder="Optional note..." class="sm:col-span-6 min-h-[38px] px-3 rounded-xl border border-slate-300 text-xs" />
+          <button type="submit" class="sm:col-span-3 bw-btn-primary min-h-[38px] px-3 rounded-xl bg-[#059669] text-white text-xs font-semibold">Log Trip</button>
+        </form>
+
+        <div id="history-list" class="space-y-2 text-xs text-slate-600 bw-muted">
+          Sign in to inspect and manage travel history.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="bw-surface bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bw-muted">
+      <span>Public Transport Helper · Separated Backend Portal</span>
+      <a href="./index.html" class="font-semibold text-[#1E3A8A] hover:underline">Open Commuter Frontend →</a>
+    </div>
+  </footer>
+
+  <script>
+    let apiBaseUrl = localStorage.getItem('pth_backend_url_v1') || 'http://127.0.0.1:8000';
+    let authToken = null;
+    let currentUser = null;
+    let authMode = 'login';
+    let historyFilter = 'all';
+    let highContrast = localStorage.getItem('pth_theme') === 'bw';
+
+    function sanitizeHttpUrl(raw) {
+      try {
+        const u = new URL(String(raw || '').trim().replace(/\/+$/, ''));
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+        return u.origin + u.pathname.replace(/\/+$/, '');
+      } catch {
+        return null;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__pthBackendToast);
+      window.__pthBackendToast = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('bw', highContrast);
+      localStorage.setItem('pth_theme', highContrast ? 'bw' : 'standard');
+      document.getElementById('theme-toggle-btn').textContent = highContrast ? 'Standard Mode' : 'B&W Mode';
+    }
+
+    async function apiFetch(path, options = {}) {
+      const safe = sanitizeHttpUrl(apiBaseUrl);
+      if (!safe) throw new Error('Enter a valid http:// or https:// backend URL.');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+      const res = await fetch(`${safe}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function runHealthCheck() {
+      const box = document.getElementById('health-status-box');
+      box.textContent = 'Running diagnostics...';
+      try {
+        const [health, boot] = await Promise.all([
+          apiFetch('/api/health/full'),
+          apiFetch('/api/bootstrap')
+        ]);
+        const stops = boot.stops || [];
+        if (stops.length >= 2) {
+          const opts = stops.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+          document.getElementById('trip-origin').innerHTML = opts;
+          document.getElementById('trip-dest').innerHTML = opts;
+          document.getElementById('trip-origin').value = String(stops[0].id);
+          document.getElementById('trip-dest').value = String(stops[Math.min(4, stops.length - 1)].id);
+        }
+        box.innerHTML = `
+          <div class="space-y-2">
+            <p class="font-bold text-slate-900">Overall Status: ${escapeHtml(health.overall_status)} · ${stops.length} stops · ${(boot.routes || []).length} routes</p>
+            <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+              ${(health.checks || []).map((c) => `
+                <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono font-semibold">${escapeHtml(c.status.toUpperCase())} · ${escapeHtml(c.name)}</span>
+                  <span>${escapeHtml(c.detail)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<p class="font-semibold text-red-600">${escapeHtml(err.message)}. Start backend with: uvicorn main:app --reload</p>`;
+      }
+    }
+
+    async function fetchHistory() {
+      if (!authToken) return;
+      const list = document.getElementById('history-list');
+      try {
+        let rows = [];
+        if (historyFilter === 'weekend') {
+          const wk = await apiFetch('/api/history/weekend');
+          rows = wk.trips || [];
+        } else {
+          rows = await apiFetch('/api/history');
+        }
+        list.innerHTML = rows.map((h) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <p class="font-semibold text-slate-900">${escapeHtml(h.origin_name)} → ${escapeHtml(h.destination_name)}</p>
+              <p class="text-[11px] text-slate-500 font-mono">
+                ${escapeHtml(h.travel_date)} · ${escapeHtml(h.day_of_week)} · ${h.is_weekend ? 'Weekend' : 'Weekday'}
+                ${h.notes ? ` · ${escapeHtml(h.notes)}` : ''}
+              </p>
+            </div>
+            <span class="font-mono uppercase text-[11px] font-semibold">${escapeHtml(h.mode_filter)}</span>
+          </div>
+        `).join('') || `<p class="text-slate-500">${historyFilter === 'weekend' ? 'No weekend trips recorded yet.' : 'No travel history recorded yet.'}</p>`;
+      } catch (err) {
+        list.innerHTML = `<p class="text-red-600 font-semibold">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function renderAuthSection() {
+      const container = document.getElementById('backend-auth-container');
+      const histControls = document.getElementById('history-controls');
+      const tripForm = document.getElementById('log-trip-form');
+
+      if (currentUser) {
+        histControls.classList.remove('hidden');
+        tripForm.classList.remove('hidden');
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <p class="font-bold text-sm">${escapeHtml(currentUser.name)}</p>
+            <p class="text-slate-600">${escapeHtml(currentUser.email)}</p>
+          </div>
+          <form id="contact-form" class="space-y-2.5">
+            <input id="c-phone" type="tel" value="${escapeHtml(currentUser.phone_number || '')}" placeholder="Phone Number (e.g. +91-9876543210)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="c-emg-name" type="text" value="${escapeHtml(currentUser.emergency_contact_name || '')}" placeholder="Emergency Contact Name" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="c-emg-phone" type="tel" value="${escapeHtml(currentUser.emergency_contact_phone || '')}" placeholder="Emergency Contact Phone" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <p id="c-error" class="hidden text-xs font-semibold text-red-600"></p>
+            <button type="submit" class="bw-btn-primary w-full min-h-[40px] rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold">Save Contact Details</button>
+          </form>
+          <button type="button" id="signout-btn" class="w-full min-h-[38px] rounded-xl bg-red-600 text-white text-xs font-semibold">Sign Out</button>
+        `;
+        document.getElementById('contact-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('c-error');
+          errEl.classList.add('hidden');
+          const payload = {};
+          const p = document.getElementById('c-phone').value.trim();
+          const en = document.getElementById('c-emg-name').value.trim();
+          const ep = document.getElementById('c-emg-phone').value.trim();
+          if (p) payload.phone_number = p;
+          if (en) payload.emergency_contact_name = en;
+          if (ep) payload.emergency_contact_phone = ep;
+          try {
+            currentUser = await apiFetch('/api/user/contact', { method: 'PUT', body: JSON.stringify(payload) });
+            showToast('Contact details saved!');
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        });
+        document.getElementById('signout-btn').addEventListener('click', () => {
+          authToken = null;
+          currentUser = null;
+          document.getElementById('history-list').textContent = 'Sign in to inspect and manage travel history.';
+          renderAuthSection();
+        });
+        return;
+      }
+
+      histControls.classList.add('hidden');
+      tripForm.classList.add('hidden');
+      container.innerHTML = `
+        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl text-xs font-semibold">
+          <button type="button" id="mode-login" class="py-2 rounded-lg ${authMode === 'login' ? 'bg-[#1E3A8A] text-white' : ''}">Sign In</button>
+          <button type="button" id="mode-signup" class="py-2 rounded-lg ${authMode === 'signup' ? 'bg-[#1E3A8A] text-white' : ''}">Sign Up</button>
+        </div>
+        <form id="auth-form" class="space-y-2.5">
+          ${authMode === 'signup' ? '<input id="a-name" type="text" required placeholder="Full Name" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />' : ''}
+          <input id="a-email" type="email" required placeholder="Email Address" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+          <input id="a-pass" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+          ${authMode === 'signup' ? `
+            <input id="a-phone" type="tel" placeholder="Phone Number (Optional)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="a-emg-name" type="text" placeholder="Emergency Contact Name (Optional)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="a-emg-phone" type="tel" placeholder="Emergency Contact Phone (Optional)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+          ` : ''}
+          <p id="a-error" class="hidden text-xs font-semibold text-red-600"></p>
+          <button type="submit" class="bw-btn-primary w-full min-h-[40px] rounded-xl bg-[#059669] text-white text-xs font-semibold">${authMode === 'login' ? 'Sign In' : 'Create Account'}</button>
+        </form>
+      `;
+      document.getElementById('mode-login').addEventListener('click', () => { authMode = 'login'; renderAuthSection(); });
+      document.getElementById('mode-signup').addEventListener('click', () => { authMode = 'signup'; renderAuthSection(); });
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('a-error');
+        errEl.classList.add('hidden');
+        try {
+          const payload = {
+            email: document.getElementById('a-email').value.trim(),
+            password: document.getElementById('a-pass').value
+          };
+          if (authMode === 'signup') {
+            payload.name = document.getElementById('a-name').value.trim();
+            const ph = document.getElementById('a-phone').value.trim();
+            const en = document.getElementById('a-emg-name').value.trim();
+            const ep = document.getElementById('a-emg-phone').value.trim();
+            if (ph) payload.phone_number = ph;
+            if (en) payload.emergency_contact_name = en;
+            if (ep) payload.emergency_contact_phone = ep;
+          }
+          const res = await apiFetch(authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          authToken = res.access_token;
+          currentUser = res.user;
+          renderAuthSection();
+          fetchHistory();
+          showToast('Signed in to backend!');
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    document.getElementById('api-url-input').value = apiBaseUrl;
+    const initialSafe = sanitizeHttpUrl(apiBaseUrl);
+    if (initialSafe) document.getElementById('swagger-link').href = `${initialSafe}/docs`;
+
+    document.getElementById('api-url-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const safe = sanitizeHttpUrl(document.getElementById('api-url-input').value);
+      if (!safe) {
+        showToast('URL must start with http:// or https://');
+        return;
+      }
+      apiBaseUrl = safe;
+      localStorage.setItem('pth_backend_url_v1', safe);
+      document.getElementById('swagger-link').href = `${safe}/docs`;
+      runHealthCheck();
+    });
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      highContrast = !highContrast;
+      applyTheme();
+    });
+
+    document.getElementById('filter-all-btn').addEventListener('click', () => {
+      historyFilter = 'all';
+      document.getElementById('filter-all-btn').className = 'px-2.5 py-1 rounded-md bg-[#1E3A8A] text-white bw-btn-primary';
+      document.getElementById('filter-weekend-btn').className = 'px-2.5 py-1 rounded-md text-slate-700';
+      fetchHistory();
+    });
+    document.getElementById('filter-weekend-btn').addEventListener('click', () => {
+      historyFilter = 'weekend';
+      document.getElementById('filter-weekend-btn').className = 'px-2.5 py-1 rounded-md bg-[#1E3A8A] text-white bw-btn-primary';
+      document.getElementById('filter-all-btn').className = 'px-2.5 py-1 rounded-md text-slate-700';
+      fetchHistory();
+    });
+    document.getElementById('clear-history-btn').addEventListener('click', async () => {
+      if (!authToken) return;
+      try {
+        await apiFetch('/api/history', { method: 'DELETE' });
+        fetchHistory();
+        showToast('Travel history cleared.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    document.getElementById('log-trip-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!authToken) return;
+      const originId = Number(document.getElementById('trip-origin').value);
+      const destId = Number(document.getElementById('trip-dest').value);
+      if (originId === destId) {
+        showToast('Origin and destination must be different.');
+        return;
+      }
+      try {
+        await apiFetch('/api/history', {
+          method: 'POST',
+          body: JSON.stringify({
+            origin_stop_id: originId,
+            destination_stop_id: destId,
+            mode_filter: document.getElementById('trip-mode').value,
+            travel_date: document.getElementById('trip-date').value,
+            notes: document.getElementById('trip-notes').value.trim() || undefined
+          })
+        });
+        document.getElementById('trip-notes').value = '';
+        fetchHistory();
+        showToast('Trip logged to backend!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    applyTheme();
+    renderAuthSection();
+  </script>
+</body>
+</html>

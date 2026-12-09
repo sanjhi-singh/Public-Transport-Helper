@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Transport Helper — Indian Campus & City Transit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html.bw body {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+    }
+    html.bw .bw-surface {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      border-color: #ffffff !important;
+    }
+    html.bw .bw-muted {
+      color: #e5e5e5 !important;
+    }
+    html.bw .bw-btn-primary {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border-color: #ffffff !important;
+    }
+    html.bw .bw-btn-secondary {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      border-color: #ffffff !important;
+    }
+    html.bw .bw-header {
+      background-color: #000000 !important;
+      border-bottom: 2px solid #ffffff !important;
+    }
+    html.bw input,
+    html.bw select,
+    html.bw textarea {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      border-color: #ffffff !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+  <!-- Sticky Top Header -->
+  <header class="bw-header bg-[#1E3A8A] text-white sticky top-0 z-40 border-b border-blue-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brand-home-btn" type="button" class="text-left font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">
+          <span id="brand-title">Public Transport Helper</span>
+        </button>
+        <span id="connection-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-900 border border-blue-700 whitespace-nowrap">
+          🟡 Offline Fallback
+        </span>
+      </div>
+
+      <!-- Desktop Nav (6 Views) -->
+      <nav id="desktop-nav" class="hidden xl:flex items-center gap-4 text-sm font-medium">
+        <button type="button" data-tab="plan" class="nav-btn py-2 whitespace-nowrap text-white border-b-2 border-emerald-400 font-semibold">Plan Journey</button>
+        <button type="button" data-tab="directory" class="nav-btn py-2 whitespace-nowrap text-blue-100 hover:text-white">Route Directory</button>
+        <button type="button" data-tab="details" class="nav-btn py-2 whitespace-nowrap text-blue-100 hover:text-white">Route Details</button>
+        <button type="button" data-tab="saved" class="nav-btn py-2 whitespace-nowrap text-blue-100 hover:text-white">Saved Routes</button>
+        <button type="button" data-tab="community" class="nav-btn py-2 whitespace-nowrap text-blue-100 hover:text-white">Feedback &amp; L&amp;F</button>
+        <button type="button" data-tab="emergency" class="nav-btn py-2 whitespace-nowrap text-red-200 hover:text-white font-semibold">Emergency &amp; Safety</button>
+      </nav>
+
+      <!-- Global Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden sm:inline-flex p-0.5 rounded-xl bg-blue-900 border border-blue-700">
+          <button type="button" id="lang-en-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-blue-950">EN</button>
+          <button type="button" id="lang-hi-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-100">हिंदी</button>
+        </div>
+
+        <button type="button" id="theme-toggle-btn" class="bw-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl border border-blue-700 bg-blue-900 text-xs font-semibold whitespace-nowrap">
+          B&amp;W Mode
+        </button>
+
+        <a href="./backend.html" class="bw-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl border border-blue-700 bg-blue-900 text-xs font-semibold inline-flex items-center whitespace-nowrap">
+          Backend Page ↗
+        </a>
+
+        <button type="button" id="auth-open-btn" class="bw-btn-primary min-h-[38px] px-3 py-1.5 rounded-xl bg-white text-blue-950 text-xs font-semibold whitespace-nowrap">
+          Sign In
+        </button>
+
+        <button type="button" id="mobile-menu-btn" aria-label="Toggle menu" class="xl:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-blue-700 bg-blue-900">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-drawer" class="hidden xl:hidden px-4 pb-4 pt-2 border-t border-blue-800 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-tab="plan" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-white text-blue-950 text-xs font-semibold text-left">Plan Journey</button>
+        <button type="button" data-tab="directory" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-semibold text-left">Route Directory</button>
+        <button type="button" data-tab="details" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-semibold text-left">Route Details</button>
+        <button type="button" data-tab="saved" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-semibold text-left">Saved Routes</button>
+        <button type="button" data-tab="community" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-blue-900 text-white text-xs font-semibold text-left">Feedback &amp; L&amp;F</button>
+        <button type="button" data-tab="emergency" class="nav-btn-mobile min-h-[42px] px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-semibold text-left">Emergency &amp; Safety</button>
+      </div>
+      <div class="flex sm:hidden items-center justify-between gap-2 pt-2">
+        <span id="connection-badge-mobile" class="text-xs font-semibold">🟡 Offline Fallback</span>
+        <div class="inline-flex p-0.5 rounded-lg bg-blue-900 border border-blue-700">
+          <button type="button" id="lang-en-mobile" class="px-2.5 py-1 rounded text-xs font-semibold bg-white text-blue-950">EN</button>
+          <button type="button" id="lang-hi-mobile" class="px-2.5 py-1 rounded text-xs font-semibold text-white">हिंदी</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Notifications Banner (Live from /api/notifications) -->
+    <section id="notifications-strip" class="bw-surface bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 class="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] bw-muted flex items-center gap-1.5">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="alerts-heading">Transit &amp; Safety Alerts</span>
+        </h2>
+        <span id="alerts-count" class="text-xs text-slate-500 bw-muted tabular-nums">0 alerts</span>
+      </div>
+      <div id="notifications-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- VIEW 1: PLAN JOURNEY & FARE CALCULATOR -->
+    <section id="view-plan" class="view-section space-y-6">
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h1 id="plan-heading" class="text-xl sm:text-2xl font-bold text-slate-900">Plan Campus &amp; City Bus / Train Journey</h1>
+            <p id="plan-subtitle" class="text-sm text-slate-600 bw-muted mt-1">Search stops or landmarks, compare bus and train routes, calculate ₹ fares, and check crowd tags.</p>
+          </div>
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 bw-surface border border-slate-200 self-start">
+            <button type="button" data-mode="all" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E3A8A] text-white bw-btn-primary">All</button>
+            <button type="button" data-mode="bus" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700">Bus</button>
+            <button type="button" data-mode="train" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700">Train</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-5">
+            <label for="origin-select" class="block text-xs font-semibold text-slate-700 bw-muted mb-1">Origin Stop / Landmark</label>
+            <select id="origin-select" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium"></select>
+          </div>
+
+          <div class="md:col-span-2 flex justify-center">
+            <button type="button" id="swap-stops-btn" class="bw-btn-secondary w-full md:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-semibold">
+              ⇅ Swap
+            </button>
+          </div>
+
+          <div class="md:col-span-5">
+            <label for="dest-select" class="block text-xs font-semibold text-slate-700 bw-muted mb-1">Destination Stop / Landmark</label>
+            <select id="dest-select" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium"></select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-600 bw-muted">Fare Mode:</span>
+              <button type="button" data-rider="single" class="rider-btn px-3 py-1.5 rounded-lg border border-slate-300 bg-[#1E3A8A] text-white font-semibold bw-btn-primary">Single Trip</button>
+              <button type="button" data-rider="round" class="rider-btn px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold">Round Trip</button>
+              <button type="button" data-rider="student" class="rider-btn px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold">50% Student Pass</button>
+            </div>
+            <label for="travel-date-input" class="flex items-center gap-1.5 font-semibold text-slate-600 bw-muted">
+              <span>Travel Date:</span>
+              <input id="travel-date-input" type="date" class="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800" />
+            </label>
+          </div>
+
+          <button type="button" id="find-route-btn" class="bw-btn-primary min-h-[44px] px-5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-semibold">
+            Find Route
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Corridor Route Preview + Results Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 bw-surface bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">Campus &amp; City Transit Map Preview</h2>
+            <a id="open-maps-link" href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#2563EB] hover:underline">
+              Open Coordinates ↗
+            </a>
+          </div>
+          <svg id="corridor-map-svg" viewBox="0 0 420 270" class="w-full h-auto rounded-xl border border-slate-200 bg-slate-50"></svg>
+          <p class="text-xs text-slate-500 bw-muted">Click any stop pin on the map to set Origin or inspect landmarks. Coordinates are stored in SQLite.</p>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div id="plan-results" class="space-y-4"></div>
+
+          <!-- Missed Bus Helper Panel -->
+          <div id="missed-helper-box" class="hidden bw-surface bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-amber-900">Missed Bus / Train Helper</h3>
+              <button type="button" id="close-missed-btn" class="text-xs font-semibold underline">Dismiss</button>
+            </div>
+            <p id="missed-helper-text" class="text-xs text-amber-900"></p>
+            <div id="missed-helper-alts" class="space-y-1 text-xs"></div>
+          </div>
+
+          <!-- Signed-in User Travel History -->
+          <div id="history-card" class="hidden bw-surface bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold">Travel History</h3>
+                <div class="inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold">
+                  <button type="button" id="history-filter-all" class="px-2 py-0.5 rounded-md bg-[#1E3A8A] text-white bw-btn-primary">All</button>
+                  <button type="button" id="history-filter-weekend" class="px-2 py-0.5 rounded-md text-slate-700">Weekend Only</button>
+                </div>
+              </div>
+              <button type="button" id="clear-history-btn" class="text-xs font-semibold text-red-600 hover:underline">Clear History</button>
+            </div>
+            <div id="history-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ROUTE DIRECTORY -->
+    <section id="view-directory" class="view-section hidden space-y-5">
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold">Bus &amp; Local Train Route Directory</h1>
+            <p class="text-sm text-slate-600 bw-muted">Search routes, landmarks, or filter by accessibility and transit mode.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" id="dir-accessible-only" class="w-4 h-4 rounded" />
+            <span>Accessible Routes Only</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="dir-search-input" type="search" placeholder="Search route, stop, or landmark..." class="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select id="dir-mode-select" class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium">
+            <option value="all">All Modes (Bus &amp; Train)</option>
+            <option value="bus">City Bus Only</option>
+            <option value="train">Local Train Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- VIEW 3: ROUTE DETAILS -->
+    <section id="view-details" class="view-section hidden space-y-5">
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 id="detail-route-title" class="text-xl font-bold">Route Details</h1>
+          <p id="detail-route-fare" class="text-sm text-slate-600 bw-muted mt-0.5"></p>
+        </div>
+        <select id="detail-route-select" class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium"></select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold">Vertical Stop Timeline &amp; Safe Stop Ratings</h2>
+          <div id="detail-stops-timeline" class="space-y-4"></div>
+        </div>
+        <div class="lg:col-span-5 bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4 self-start">
+          <h2 class="text-base font-bold">Static Timetable &amp; Crowd Indicator</h2>
+          <p class="text-xs text-slate-500 bw-muted">Estimated from typical peak-hour schedules (Labelled Mock)</p>
+          <div id="detail-departures-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SAVED ROUTES -->
+    <section id="view-saved" class="view-section hidden space-y-5">
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold">Saved Routes</h1>
+          <p id="saved-subtitle" class="text-sm text-slate-600 bw-muted">Sign in to sync saved routes with SQLite (`GET /api/favourites`), or save locally offline.</p>
+        </div>
+        <span id="saved-count-label" class="text-xs font-bold tabular-nums text-slate-700 bw-muted">0 saved</span>
+      </div>
+      <div id="saved-routes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- VIEW 5: FEEDBACK & LOST / FOUND -->
+    <section id="view-community" class="view-section hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Lost & Found -->
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <h2 class="text-lg font-bold">Lost &amp; Found Board</h2>
+        <form id="lf-form" class="space-y-3 bg-slate-50 bw-surface p-4 rounded-xl border border-slate-200">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="lf-type" class="min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs font-semibold">
+              <option value="Lost">Lost</option>
+              <option value="Found">Found</option>
+            </select>
+            <input id="lf-date" type="date" value="2026-12-08" required class="min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs" />
+          </div>
+          <input id="lf-item" type="text" required placeholder="Item name (e.g. Smart Card, Backpack)" class="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs" />
+          <input id="lf-location" type="text" required placeholder="Bus / Train & Stop (e.g. Bus 101 • Gate 1)" class="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs" />
+          <input id="lf-contact" type="text" required placeholder="Contact info" class="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs" />
+          <button type="submit" class="bw-btn-primary w-full min-h-[40px] rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold">Post Lost &amp; Found Report</button>
+        </form>
+        <div id="lf-list" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+      </div>
+
+      <!-- Passenger Feedback -->
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <h2 class="text-lg font-bold">Commuter Feedback</h2>
+        <form id="fb-form" class="space-y-3 bg-slate-50 bw-surface p-4 rounded-xl border border-slate-200">
+          <input id="fb-name" type="text" required placeholder="Your name" class="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="fb-category" class="min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs font-semibold">
+              <option value="Route Accuracy">Route Accuracy</option>
+              <option value="Schedule Clarity">Schedule Clarity</option>
+              <option value="Website Usability">Website Usability</option>
+            </select>
+            <select id="fb-rating" class="min-h-[40px] px-3 rounded-lg border border-slate-300 text-xs font-semibold">
+              <option value="5">5 ★ Excellent</option>
+              <option value="4">4 ★ Good</option>
+              <option value="3">3 ★ Average</option>
+              <option value="2">2 ★ Needs Work</option>
+              <option value="1">1 ★ Poor</option>
+            </select>
+          </div>
+          <textarea id="fb-message" rows="3" required placeholder="Share your feedback on schedules or safety..." class="w-full p-3 rounded-lg border border-slate-300 text-xs"></textarea>
+          <button type="submit" class="bw-btn-primary w-full min-h-[40px] rounded-xl bg-[#059669] text-white text-xs font-semibold">Submit Feedback</button>
+        </form>
+        <div id="fb-list" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: EMERGENCY & SAFETY MODULE -->
+    <section id="view-emergency" class="view-section hidden space-y-6">
+      <!-- SOS Dialer Banner -->
+      <div class="bw-surface bg-red-50 border border-red-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h1 class="text-xl font-bold text-red-900 bw-muted">Emergency SOS &amp; Transit Safety Center</h1>
+          <p class="text-xs text-red-800 bw-muted">Confirm before dialing local emergency services (`tel:`). Verify local numbers before relying on them.</p>
+        </div>
+        <button type="button" id="sos-trigger-btn" class="bw-btn-primary min-h-[48px] px-6 py-3 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-sm whitespace-nowrap shrink-0">
+          Emergency SOS (112)
+        </button>
+      </div>
+
+      <!-- Safety Tips & Share Journey -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold">Safety Guidelines (Day / Night &amp; Priority Groups)</h2>
+            <div class="inline-flex p-1 rounded-lg bg-slate-100 bw-surface border border-slate-200 text-xs font-semibold">
+              <button type="button" id="tips-day-btn" class="px-3 py-1 rounded bg-[#1E3A8A] text-white bw-btn-primary">Daytime</button>
+              <button type="button" id="tips-night-btn" class="px-3 py-1 rounded text-slate-700">Nighttime</button>
+            </div>
+          </div>
+          <ul id="safety-tips-list" class="list-disc pl-5 space-y-1.5 text-sm text-slate-700 bw-muted"></ul>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 bw-surface border border-slate-200">
+              <p class="font-bold">Women Commuters</p>
+              <p class="mt-1 text-slate-600 bw-muted">Use Ladies Coach on MEMU trains and save 1091.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 bw-surface border border-slate-200">
+              <p class="font-bold">Senior Citizens</p>
+              <p class="mt-1 text-slate-600 bw-muted">Low-floor AC buses and priority front seats available.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 bw-surface border border-slate-200">
+              <p class="font-bold">Students &amp; Visitors</p>
+              <p class="mt-1 text-slate-600 bw-muted">Carry University ID for 50% Student Pass discount.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold">Share My Journey &amp; Accessibility</h2>
+          <p class="text-xs text-slate-600 bw-muted">Copy your current route, boarding stop, and next departure to send via SMS or WhatsApp.</p>
+          <button type="button" id="share-journey-btn" class="bw-btn-primary w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold">
+            Copy Journey Summary to Clipboard
+          </button>
+          <div class="p-3 rounded-xl bg-emerald-50 bw-surface border border-emerald-200 text-xs space-y-1">
+            <p class="font-bold text-emerald-900 bw-muted">Accessibility Assistance</p>
+            <p class="text-emerald-800 bw-muted">Accessible routes provide wheelchair ramps, tactile paths, and reserved Divyangjan seating.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Emergency Help Cards -->
+      <div class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Verified Emergency Help Cards</h2>
+            <p class="text-xs text-slate-500 bw-muted">Sign in to save edits directly to SQLite (`PUT /api/emergency-contacts/{id}`).</p>
+          </div>
+        </div>
+        <div id="emergency-contacts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bw-surface bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 bw-muted">
+      <span>Public Transport Helper · Indian Campus &amp; City Bus/Train Companion</span>
+      <div class="flex items-center gap-4">
+        <a href="./backend.html" class="font-semibold text-[#1E3A8A] hover:underline">Backend Portal ↗</a>
+        <span>Schedules &amp; Crowd Indicators: Labelled Mock</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Auth Modal (Login / Signup / Account) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bw-surface bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="bg-[#1E3A8A] bw-header text-white px-5 py-4 flex items-center justify-between">
+        <h2 id="auth-modal-heading" class="font-bold text-base">Commuter Account</h2>
+        <button type="button" id="auth-close-btn" class="text-sm font-semibold">✕</button>
+      </div>
+      <div id="auth-modal-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Rate Stop Modal -->
+  <div id="rate-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bw-surface bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="bg-[#1E3A8A] bw-header text-white px-5 py-4 flex items-center justify-between">
+        <h2 id="rate-modal-title" class="font-bold text-base">Rate Stop Safety</h2>
+        <button type="button" id="rate-close-btn" class="text-sm font-semibold">✕</button>
+      </div>
+      <form id="rate-form" class="p-5 space-y-3">
+        <input type="hidden" id="rate-stop-id" />
+        <label class="block text-xs font-semibold">Lighting (1–5)
+          <input id="rate-lighting" type="number" min="1" max="5" step="0.5" value="5" class="mt-1 w-full min-h-[40px] px-3 rounded-lg border border-slate-300" />
+        </label>
+        <label class="block text-xs font-semibold">Cleanliness (1–5)
+          <input id="rate-cleanliness" type="number" min="1" max="5" step="0.5" value="4" class="mt-1 w-full min-h-[40px] px-3 rounded-lg border border-slate-300" />
+        </label>
+        <label class="block text-xs font-semibold">General Safety (1–5)
+          <input id="rate-safety" type="number" min="1" max="5" step="0.5" value="5" class="mt-1 w-full min-h-[40px] px-3 rounded-lg border border-slate-300" />
+        </label>
+        <button type="submit" class="bw-btn-primary w-full min-h-[42px] rounded-xl bg-[#059669] text-white text-sm font-semibold">Submit Rating</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SOS Confirmation Modal -->
+  <div id="sos-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bw-surface bg-white border-2 border-red-600 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <h2 class="text-lg font-bold text-red-700 bw-muted">Confirm Emergency Dial</h2>
+      <p id="sos-modal-text" class="text-sm text-slate-700 bw-muted"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="sos-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancel</button>
+        <a id="sos-dial-link" href="tel:112" class="px-4 py-2 rounded-xl bg-[#DC2626] text-white text-xs font-bold">Confirm &amp; Dial</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold shadow-xl"></div>
+
+  <script>
+    const API_BASE_URL = 'http://127.0.0.1:8000';
+
+    const FALLBACK_DATA = {
+      stops: [
+        { id: 1, name: 'Main Campus Gate 1', landmark: 'University Main Entrance & Security Desk', latitude: 28.5450, longitude: 77.1926, lighting_score: 4.8, cleanliness_score: 4.6, safety_score: 4.9, rating_count: 24, accessible: true },
+        { id: 2, name: 'Central Library', landmark: 'Academic Quad & 24x7 Reading Hall', latitude: 28.5472, longitude: 77.1904, lighting_score: 4.7, cleanliness_score: 4.8, safety_score: 4.8, rating_count: 16, accessible: true },
+        { id: 3, name: 'Hostel Block A', landmark: 'Student Residences & Central Dining Hall', latitude: 28.5495, longitude: 77.1879, lighting_score: 4.4, cleanliness_score: 4.2, safety_score: 4.5, rating_count: 14, accessible: true },
+        { id: 4, name: 'City Railway Station', landmark: 'Platform 1 Entrance & Prepaid Auto Stand', latitude: 28.6428, longitude: 77.2191, lighting_score: 4.3, cleanliness_score: 3.8, safety_score: 4.2, rating_count: 31, accessible: true },
+        { id: 5, name: 'Central Bus Stand ISBT', landmark: 'Inter-State Bus Terminal Bay 4', latitude: 28.6675, longitude: 77.2282, lighting_score: 4.1, cleanliness_score: 3.7, safety_score: 4.0, rating_count: 27, accessible: true },
+        { id: 6, name: 'IT Park Junction', landmark: 'Tech Corridor Gate & Metro Feeder Plaza', latitude: 28.5632, longitude: 77.2435, lighting_score: 4.6, cleanliness_score: 4.5, safety_score: 4.6, rating_count: 19, accessible: true },
+        { id: 7, name: 'District Hospital', landmark: 'Emergency Trauma Gate & Jan Aushadhi Pharmacy', latitude: 28.5672, longitude: 77.2100, lighting_score: 4.5, cleanliness_score: 4.4, safety_score: 4.7, rating_count: 18, accessible: true },
+        { id: 8, name: 'Main Market Chowk', landmark: 'Clock Tower & Student Book Bazaar', latitude: 28.6139, longitude: 77.2090, lighting_score: 4.2, cleanliness_score: 3.9, safety_score: 4.1, rating_count: 20, accessible: false }
+      ],
+      routes: [
+        { id: 1, mode: 'bus', label: 'Bus 101 • Campus Express', fare_note: '₹15 base · 50% Student Pass · Low-floor AC', base_fare: 15, per_stop_fare: 2.5, accessible: true },
+        { id: 2, mode: 'bus', label: 'Bus 204 • ISBT & Hospital Link', fare_note: '₹20 base · 50% Student Pass · UPI/Cash', base_fare: 20, per_stop_fare: 3.0, accessible: true },
+        { id: 3, mode: 'train', label: 'MEMU-04 • City Suburban Local', fare_note: '₹10 base UTS local · Ladies Coach', base_fare: 10, per_stop_fare: 2.0, accessible: true },
+        { id: 4, mode: 'train', label: 'EXP-118 • Tech & Night Shuttle Rail', fare_note: '₹20 base rapid rail · Guarded night coaches', base_fare: 20, per_stop_fare: 3.0, accessible: false }
+      ],
+      route_stops: [
+        { id: 1, route_id: 1, stop_id: 3, sequence: 1, arrival_time: '08:00 AM', departure_time: '08:02 AM' },
+        { id: 2, route_id: 1, stop_id: 2, sequence: 2, arrival_time: '08:07 AM', departure_time: '08:09 AM' },
+        { id: 3, route_id: 1, stop_id: 1, sequence: 3, arrival_time: '08:15 AM', departure_time: '08:18 AM' },
+        { id: 4, route_id: 1, stop_id: 6, sequence: 4, arrival_time: '08:30 AM', departure_time: '08:32 AM' },
+        { id: 5, route_id: 1, stop_id: 5, sequence: 5, arrival_time: '08:48 AM', departure_time: '08:50 AM' },
+        { id: 6, route_id: 2, stop_id: 1, sequence: 1, arrival_time: '08:25 AM', departure_time: '08:27 AM' },
+        { id: 7, route_id: 2, stop_id: 7, sequence: 2, arrival_time: '08:37 AM', departure_time: '08:39 AM' },
+        { id: 8, route_id: 2, stop_id: 8, sequence: 3, arrival_time: '08:50 AM', departure_time: '08:52 AM' },
+        { id: 9, route_id: 2, stop_id: 5, sequence: 4, arrival_time: '09:05 AM', departure_time: '09:08 AM' },
+        { id: 10, route_id: 2, stop_id: 4, sequence: 5, arrival_time: '09:18 AM', departure_time: '09:20 AM' },
+        { id: 11, route_id: 3, stop_id: 1, sequence: 1, arrival_time: '07:50 AM', departure_time: '07:52 AM' },
+        { id: 12, route_id: 3, stop_id: 6, sequence: 2, arrival_time: '08:04 AM', departure_time: '08:06 AM' },
+        { id: 13, route_id: 3, stop_id: 4, sequence: 3, arrival_time: '08:22 AM', departure_time: '08:25 AM' },
+        { id: 14, route_id: 3, stop_id: 5, sequence: 4, arrival_time: '08:34 AM', departure_time: '08:36 AM' },
+        { id: 15, route_id: 4, stop_id: 4, sequence: 1, arrival_time: '06:30 PM', departure_time: '06:32 PM' },
+        { id: 16, route_id: 4, stop_id: 8, sequence: 2, arrival_time: '06:41 PM', departure_time: '06:43 PM' },
+        { id: 17, route_id: 4, stop_id: 7, sequence: 3, arrival_time: '06:54 PM', departure_time: '06:56 PM' },
+        { id: 18, route_id: 4, stop_id: 1, sequence: 4, arrival_time: '07:08 PM', departure_time: '07:10 PM' },
+        { id: 19, route_id: 4, stop_id: 3, sequence: 5, arrival_time: '07:18 PM', departure_time: '07:20 PM' }
+      ],
+      departures: [
+        { id: 1, route_id: 1, weekday: 'Mon-Fri', time: '08:00 AM', crowd_level: 'Crowded' },
+        { id: 2, route_id: 1, weekday: 'Mon-Fri', time: '09:15 AM', crowd_level: 'Moderate' },
+        { id: 3, route_id: 1, weekday: 'Mon-Fri', time: '01:30 PM', crowd_level: 'Less Crowded' },
+        { id: 4, route_id: 1, weekday: 'Sat-Sun', time: '09:30 AM', crowd_level: 'Less Crowded' },
+        { id: 5, route_id: 2, weekday: 'Mon-Fri', time: '08:25 AM', crowd_level: 'Moderate' },
+        { id: 6, route_id: 2, weekday: 'Mon-Fri', time: '10:45 AM', crowd_level: 'Less Crowded' },
+        { id: 7, route_id: 3, weekday: 'Mon-Fri', time: '07:50 AM', crowd_level: 'Crowded' },
+        { id: 8, route_id: 3, weekday: 'Mon-Fri', time: '11:10 AM', crowd_level: 'Less Crowded' },
+        { id: 9, route_id: 4, weekday: 'Mon-Fri', time: '06:30 PM', crowd_level: 'Moderate' },
+        { id: 10, route_id: 4, weekday: 'Mon-Fri', time: '08:15 PM', crowd_level: 'Less Crowded' }
+      ],
+      lost_and_found: [
+        { id: 1, type: 'Found', item_name: 'University Student ID & NCMC Card', route_or_stop: 'Bus 101 • Main Campus Gate 1', date: '2026-12-08', contact: 'Main Gate Security Desk (Ext. 102)' },
+        { id: 2, type: 'Lost', item_name: 'Navy Blue Laptop Sleeve', route_or_stop: 'MEMU-04 • City Railway Station', date: '2026-12-07', contact: 'lostfound@campus-transit.example' }
+      ],
+      feedback: [
+        { id: 1, user_name: 'Ananya Verma', category: 'Route Accuracy', rating: 5, message: 'Bus 101 and MEMU-04 transfer timings at Main Campus Gate 1 were spot on.' }
+      ],
+      emergency_contacts: [
+        { id: 1, service_name: 'National Emergency Police', phone_number: '112', category: 'Police', verified: true },
+        { id: 2, service_name: 'Medical Ambulance Helpline', phone_number: '108', category: 'Medical', verified: true },
+        { id: 3, service_name: 'Women Safety Helpline', phone_number: '1091', category: 'Women Safety', verified: true },
+        { id: 4, service_name: 'Indian Railways Rail Madad', phone_number: '139', category: 'Rail Helpline', verified: true },
+        { id: 5, service_name: 'Campus Security Control Room', phone_number: '+91-11-2659-1000', category: 'Campus Security', verified: true }
+      ],
+      notifications: [
+        { id: 1, title: 'Evening Platform Safety Reminder', message: 'EXP-118 Night Shuttle departs from Platform 2 near the CISF booth after 6:30 PM.', severity: 'info', is_read: false },
+        { id: 2, title: 'Peak Hour Crowding Notice', message: '08:00 AM Bus 101 typically runs crowded; consider 09:15 AM or MEMU-04.', severity: 'warning', is_read: false }
+      ]
+    };
+
+    const COPY = {
+      en: {
+        brand: 'Public Transport Helper',
+        planHeading: 'Plan Campus & City Bus / Train Journey',
+        planSubtitle: 'Search stops or landmarks, compare bus and train routes, calculate ₹ fares, and check crowd tags.',
+        alertsHeading: 'Transit & Safety Alerts',
+        signIn: 'Sign In'
+      },
+      hi: {
+        brand: 'पब्लिक ट्रांसपोर्ट हेल्पर',
+        planHeading: 'कैंपस और शहर बस / ट्रेन यात्रा की योजना बनाएं',
+        planSubtitle: 'स्टॉप या लैंडमार्क खोजें, बस और ट्रेन रूट की तुलना करें, ₹ किराया जानें और भीड़ स्थिति देखें।',
+        alertsHeading: 'यात्रा एवं सुरक्षा अलर्ट',
+        signIn: 'साइन इन'
+      }
+    };
+
+    // State (authToken kept strictly in JS memory; UI preferences in localStorage)
+    let isBackendOnline = false;
+    let authToken = null;
+    let currentUser = null;
+    let activeTab = 'plan';
+    let modeFilter = 'all';
+    let riderType = 'single';
+    let lang = localStorage.getItem('pth_lang') === 'hi' ? 'hi' : 'en';
+    let highContrast = localStorage.getItem('pth_theme') === 'bw';
+    let tipsMode = 'day';
+    let selectedDetailRouteId = 1;
+    let savedRouteIds = JSON.parse(localStorage.getItem('pth_saved_offline') || '[1]');
+    let userHistory = [];
+    let historyFilter = 'all';
+    let state = structuredClone(FALLBACK_DATA);
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__pthToastTimer);
+      window.__pthToastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+      const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function applyThemeAndLang() {
+      document.documentElement.classList.toggle('bw', highContrast);
+      localStorage.setItem('pth_theme', highContrast ? 'bw' : 'standard');
+      localStorage.setItem('pth_lang', lang);
+
+      const t = COPY[lang];
+      document.getElementById('brand-title').textContent = t.brand;
+      document.getElementById('plan-heading').textContent = t.planHeading;
+      document.getElementById('plan-subtitle').textContent = t.planSubtitle;
+      document.getElementById('alerts-heading').textContent = t.alertsHeading;
+      document.getElementById('theme-toggle-btn').textContent = highContrast ? 'Standard Mode' : 'B&W Mode';
+      document.getElementById('auth-open-btn').textContent = currentUser ? currentUser.name.split(' ')[0] : t.signIn;
+
+      const enActive = lang === 'en';
+      document.getElementById('lang-en-btn').className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${enActive ? 'bg-white text-blue-950' : 'text-blue-100'}`;
+      document.getElementById('lang-hi-btn').className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${!enActive ? 'bg-white text-blue-950' : 'text-blue-100'}`;
+    }
+
+    function setConnectionStatus(online) {
+      isBackendOnline = online;
+      const text = online ? '🟢 Live Backend' : '🟡 Offline Fallback';
+      document.getElementById('connection-badge').textContent = text;
+      document.getElementById('connection-badge-mobile').textContent = text;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${tab}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isCur = btn.dataset.tab === tab;
+        btn.classList.toggle('border-b-2', isCur);
+        btn.classList.toggle('border-emerald-400', isCur);
+        btn.classList.toggle('font-semibold', isCur);
+      });
+      document.getElementById('mobile-drawer').classList.add('hidden');
+      if (tab === 'directory') renderDirectory();
+      if (tab === 'details') renderRouteDetails();
+      if (tab === 'saved') renderSavedRoutes();
+      if (tab === 'community') renderCommunity();
+      if (tab === 'emergency') renderEmergency();
+    }
+
+    function populateStopSelectors() {
+      const originSel = document.getElementById('origin-select');
+      const destSel = document.getElementById('dest-select');
+      const prevO = originSel.value || String(state.stops[0]?.id || 1);
+      const prevD = destSel.value || String(state.stops[4]?.id || 5);
+      const opts = state.stops
+        .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.landmark)})</option>`)
+        .join('');
+      originSel.innerHTML = opts;
+      destSel.innerHTML = opts;
+      originSel.value = prevO;
+      destSel.value = prevD;
+
+      const detailSel = document.getElementById('detail-route-select');
+      detailSel.innerHTML = state.routes
+        .map((r) => `<option value="${r.id}">${escapeHtml(r.label)}</option>`)
+        .join('');
+      detailSel.value = String(selectedDetailRouteId);
+    }
+
+    function renderCorridorMap(activeStopIds = []) {
+      const svg = document.getElementById('corridor-map-svg');
+      const lats = state.stops.map((s) => s.latitude);
+      const lngs = state.stops.map((s) => s.longitude);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+
+      const coords = {};
+      state.stops.forEach((s) => {
+        const x = 45 + ((s.longitude - minLng) / Math.max(0.001, maxLng - minLng)) * 330;
+        const y = 235 - ((s.latitude - minLat) / Math.max(0.001, maxLat - minLat)) * 195;
+        coords[s.id] = { x, y };
+      });
+
+      const linesHtml = state.routes.map((r) => {
+        const pts = state.route_stops
+          .filter((rs) => rs.route_id === r.id)
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((rs) => `${coords[rs.stop_id].x},${coords[rs.stop_id].y}`)
+          .join(' ');
+        const color = r.mode === 'train' ? '#059669' : '#2563EB';
+        const dash = r.mode === 'train' ? '6 4' : '';
+        return `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-opacity="0.65" stroke-dasharray="${dash}" points="${pts}" />`;
+      }).join('');
+
+      const activeSet = new Set(activeStopIds);
+      const originId = Number(document.getElementById('origin-select').value);
+      const destId = Number(document.getElementById('dest-select').value);
+
+      const pinsHtml = state.stops.map((s) => {
+        const { x, y } = coords[s.id];
+        const isOrigin = s.id === originId;
+        const isDest = s.id === destId;
+        const fill = isOrigin ? '#059669' : isDest ? '#DC2626' : activeSet.has(s.id) ? '#1E3A8A' : '#ffffff';
+        const stroke = isOrigin || isDest ? '#ffffff' : '#1E3A8A';
+        return `
+          <g class="cursor-pointer" data-stop-pin="${s.id}">
+            <circle cx="${x}" cy="${y}" r="${isOrigin || isDest ? 8 : 6}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"></circle>
+            <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">${escapeHtml(s.name.split(' ').slice(0, 2).join(' '))}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = linesHtml + pinsHtml;
+      svg.querySelectorAll('[data-stop-pin]').forEach((node) => {
+        node.addEventListener('click', () => {
+          const stopId = node.getAttribute('data-stop-pin');
+          document.getElementById('origin-select').value = stopId;
+          runJourneySearch();
+        });
+      });
+
+      const originStop = state.stops.find((s) => s.id === originId);
+      if (originStop) {
+        document.getElementById('open-maps-link').href =
+          `https://www.openstreetmap.org/?mlat=${originStop.latitude}&mlon=${originStop.longitude}#map=14/${originStop.latitude}/${originStop.longitude}`;
+      }
+    }
+
+    function planLocalFallback(originId, destId) {
+      const origin = state.stops.find((s) => s.id === originId);
+      const dest = state.stops.find((s) => s.id === destId);
+      const options = [];
+      state.routes
+        .filter((r) => modeFilter === 'all' || r.mode === modeFilter)
+        .forEach((route) => {
+          const ordered = state.route_stops.filter((rs) => rs.route_id === route.id).sort((a, b) => a.sequence - b.sequence);
+          const seq = Object.fromEntries(ordered.map((rs) => [rs.stop_id, rs.sequence]));
+          if (seq[originId] && seq[destId] && seq[originId] < seq[destId]) {
+            const seg = ordered.filter((rs) => rs.sequence >= seq[originId] && rs.sequence <= seq[destId]);
+            const single = Math.round((route.base_fare + Math.max(0, seg.length - 2) * route.per_stop_fare) * 100) / 100;
+            options.push({
+              journey_type: 'direct',
+              total_stops: seg.length - 1,
+              legs: [{
+                route,
+                from_stop: origin,
+                to_stop: dest,
+                stops_count: seg.length - 1,
+                departures: state.departures.filter((d) => d.route_id === route.id),
+                leg_fare: single
+              }],
+              fares: {
+                single_trip_fare: single,
+                round_trip_fare: Math.round(single * 1.9 * 100) / 100,
+                student_pass_fare: Math.round(single * 0.5 * 100) / 100,
+                fare_note: route.fare_note
+              }
+            });
+          }
+        });
+      return { origin, destination: dest, total_options: options.length, options };
+    }
+
+    async function runJourneySearch() {
+      const originId = Number(document.getElementById('origin-select').value);
+      const destId = Number(document.getElementById('dest-select').value);
+      const container = document.getElementById('plan-results');
+
+      if (originId === destId) {
+        container.innerHTML = `<div class="bw-surface bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm font-semibold text-amber-900">Origin and destination must be different stops.</div>`;
+        renderCorridorMap([originId]);
+        return;
+      }
+
+      let result;
+      if (isBackendOnline) {
+        try {
+          const dateVal = document.getElementById('travel-date-input')?.value?.trim();
+          const dateParam = dateVal ? `&travel_date=${encodeURIComponent(dateVal)}` : '';
+          result = await apiFetch(`/api/journey/plan?origin_id=${originId}&destination_id=${destId}&mode=${modeFilter}${dateParam}`);
+          if (authToken) fetchHistory();
+        } catch {
+          result = planLocalFallback(originId, destId);
+        }
+      } else {
+        result = planLocalFallback(originId, destId);
+      }
+
+      renderCorridorMap([originId, destId]);
+
+      if (!result.options || result.options.length === 0) {
+        container.innerHTML = `<div class="bw-surface bg-white border border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-600">No direct or 1-transfer routes match this filter. Try switching mode to "All" or swapping stops.</div>`;
+        return;
+      }
+
+      container.innerHTML = result.options.map((opt) => {
+        const primaryLeg = opt.legs[0];
+        const route = primaryLeg.route;
+        const isSaved = savedRouteIds.includes(route.id);
+        const fareAmount = riderType === 'round'
+          ? opt.fares.round_trip_fare
+          : riderType === 'student'
+          ? opt.fares.student_pass_fare
+          : opt.fares.single_trip_fare;
+
+        const legsHtml = opt.legs.map((leg) => {
+          const depsHtml = (leg.departures || []).slice(0, 4).map((dep) => {
+            const crowdTone = dep.crowd_level === 'Less Crowded'
+              ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+              : dep.crowd_level === 'Crowded'
+              ? 'text-red-700 bg-red-50 border-red-200'
+              : 'text-amber-700 bg-amber-50 border-amber-200';
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 bw-surface text-xs">
+                <div>
+                  <span class="font-bold tabular-nums">${escapeHtml(dep.time)}</span>
+                  <span class="text-slate-500 bw-muted"> · ${escapeHtml(dep.weekday)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded border text-[11px] font-semibold ${crowdTone}">${escapeHtml(dep.crowd_level)}</span>
+                  <button type="button" data-missed-route="${leg.route.id}" data-missed-time="${escapeHtml(dep.time)}" class="px-2 py-1 rounded border border-slate-300 bg-white bw-btn-secondary text-[11px] font-semibold">Missed?</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-[#1E3A8A] bw-muted">${leg.route.mode === 'train' ? 'TRAIN' : 'BUS'} · ${escapeHtml(leg.route.label)}</span>
+                <span class="text-slate-500 bw-muted">${escapeHtml(leg.from_stop.name)} → ${escapeHtml(leg.to_stop.name)} (${leg.stops_count} stops)</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${depsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-emerald-700 bw-muted uppercase">${opt.journey_type === 'transfer' ? `1-Transfer via ${escapeHtml(opt.transfer_hub?.name)}` : 'Direct Route'}</p>
+                <h3 class="text-base font-bold">${escapeHtml(route.label)}</h3>
+                <p class="text-xs text-slate-500 bw-muted">${escapeHtml(opt.fares.fare_note)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xl font-bold text-[#1E3A8A] bw-muted tabular-nums">₹${fareAmount}</p>
+                <p class="text-[11px] text-slate-500 bw-muted">${opt.total_stops} stops</p>
+              </div>
+            </div>
+            ${legsHtml}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-view-detail="${route.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">View Stop Timeline</button>
+              <button type="button" data-save-route="${route.id}" class="bw-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold ${isSaved ? 'bg-[#059669] text-white' : 'bg-[#1E3A8A] text-white'}">
+                ${isSaved ? '✓ Saved' : 'Save Route'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-save-route]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSaveRoute(Number(btn.dataset.saveRoute)));
+      });
+      container.querySelectorAll('[data-view-detail]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedDetailRouteId = Number(btn.dataset.viewDetail);
+          document.getElementById('detail-route-select').value = String(selectedDetailRouteId);
+          switchTab('details');
+        });
+      });
+      container.querySelectorAll('[data-missed-route]').forEach((btn) => {
+        btn.addEventListener('click', () => checkMissedBus(Number(btn.dataset.missedRoute), btn.dataset.missedTime));
+      });
+    }
+
+    async function checkMissedBus(routeId, missedTime) {
+      const box = document.getElementById('missed-helper-box');
+      const txt = document.getElementById('missed-helper-text');
+      const alts = document.getElementById('missed-helper-alts');
+      box.classList.remove('hidden');
+
+      if (isBackendOnline) {
+        try {
+          const data = await apiFetch(`/api/journey/missed?route_id=${routeId}&missed_time=${encodeURIComponent(missedTime)}`);
+          txt.textContent = data.message;
+          alts.innerHTML = (data.alternative_routes || [])
+            .map((a) => `<div>• ${escapeHtml(a.route.label)} ${a.next_departure ? `(${escapeHtml(a.next_departure.time)})` : ''}</div>`)
+            .join('');
+          return;
+        } catch {
+          // Fall back cleanly
+        }
+      }
+      const deps = state.departures.filter((d) => d.route_id === routeId);
+      txt.textContent = deps.length > 1
+        ? `Check subsequent departures on this line (${deps.map((d) => d.time).join(', ')}).`
+        : 'No further departures recorded offline.';
+      alts.innerHTML = '';
+    }
+
+    async function toggleSaveRoute(routeId) {
+      const exists = savedRouteIds.includes(routeId);
+      if (isBackendOnline && authToken) {
+        try {
+          if (exists) {
+            await apiFetch(`/api/favourites/${routeId}`, { method: 'DELETE' });
+          } else {
+            await apiFetch(`/api/favourites/${routeId}`, { method: 'POST' });
+          }
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+      }
+      savedRouteIds = exists
+        ? savedRouteIds.filter((id) => id !== routeId)
+        : [...savedRouteIds, routeId];
+      localStorage.setItem('pth_saved_offline', JSON.stringify(savedRouteIds));
+      showToast(exists ? 'Route removed from saved list.' : 'Route saved!');
+      if (activeTab === 'plan') runJourneySearch();
+      if (activeTab === 'saved') renderSavedRoutes();
+    }
+
+    function renderDirectory() {
+      const q = document.getElementById('dir-search-input').value.trim().toLowerCase();
+      const mode = document.getElementById('dir-mode-select').value;
+      const accOnly = document.getElementById('dir-accessible-only').checked;
+
+      const filtered = state.routes.filter((r) => {
+        if (mode !== 'all' && r.mode !== mode) return false;
+        if (accOnly && !r.accessible) return false;
+        if (!q) return true;
+        const stopsText = state.route_stops
+          .filter((rs) => rs.route_id === r.id)
+          .map((rs) => state.stops.find((s) => s.id === rs.stop_id)?.name || '')
+          .join(' ')
+          .toLowerCase();
+        return r.label.toLowerCase().includes(q) || r.fare_note.toLowerCase().includes(q) || stopsText.includes(q);
+      });
+
+      const grid = document.getElementById('directory-grid');
+      grid.innerHTML = filtered.map((r) => `
+        <article class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-2 shadow-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold uppercase text-[#2563EB] bw-muted">${r.mode.toUpperCase()} · ${r.accessible ? 'Wheelchair Accessible' : 'Standard Step'}</p>
+              <h3 class="text-base font-bold">${escapeHtml(r.label)}</h3>
+            </div>
+            <span class="font-bold tabular-nums text-sm">₹${r.base_fare}+</span>
+          </div>
+          <p class="text-xs text-slate-600 bw-muted">${escapeHtml(r.fare_note)}</p>
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" data-dir-detail="${r.id}" class="bw-btn-primary px-3.5 py-1.5 rounded-lg bg-[#1E3A8A] text-white text-xs font-semibold">View Details</button>
+          </div>
+        </article>
+      `).join('') || '<p class="text-sm text-slate-500">No routes match your search.</p>';
+
+      grid.querySelectorAll('[data-dir-detail]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedDetailRouteId = Number(btn.dataset.dirDetail);
+          document.getElementById('detail-route-select').value = String(selectedDetailRouteId);
+          switchTab('details');
+        });
+      });
+    }
+
+    function renderRouteDetails() {
+      const route = state.routes.find((r) => r.id === selectedDetailRouteId) || state.routes[0];
+      if (!route) return;
+      document.getElementById('detail-route-title').textContent = route.label;
+      document.getElementById('detail-route-fare').textContent = `${route.mode.toUpperCase()} · ${route.fare_note}`;
+
+      const ordered = state.route_stops.filter((rs) => rs.route_id === route.id).sort((a, b) => a.sequence - b.sequence);
+      const timeline = document.getElementById('detail-stops-timeline');
+      timeline.innerHTML = ordered.map((rs) => {
+        const stop = state.stops.find((s) => s.id === rs.stop_id);
+        if (!stop) return '';
+        const avg = ((stop.lighting_score + stop.cleanliness_score + stop.safety_score) / 3).toFixed(1);
+        return `
+          <div class="flex items-start gap-3 pb-3 border-b border-slate-100 last:border-0">
+            <div class="w-7 h-7 rounded-full bg-[#1E3A8A] bw-btn-primary text-white text-xs font-bold flex items-center justify-center shrink-0">${rs.sequence}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">${escapeHtml(stop.name)}</h3>
+                <span class="text-xs font-semibold text-emerald-700 bw-muted">${avg} ★ Safe (${stop.rating_count})</span>
+              </div>
+              <p class="text-xs text-slate-500 bw-muted">Near ${escapeHtml(stop.landmark)} · Arr ${escapeHtml(rs.arrival_time)} / Dep ${escapeHtml(rs.departure_time)}</p>
+              <button type="button" data-rate-stop="${stop.id}" class="mt-2 px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold">Rate Stop Safety</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      timeline.querySelectorAll('[data-rate-stop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('rate-stop-id').value = btn.dataset.rateStop;
+          document.getElementById('rate-modal').classList.remove('hidden');
+        });
+      });
+
+      const deps = state.departures.filter((d) => d.route_id === route.id);
+      document.getElementById('detail-departures-list').innerHTML = deps.map((d) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 bw-surface text-xs">
+          <span><strong>${escapeHtml(d.time)}</strong> · ${escapeHtml(d.weekday)}</span>
+          <span class="font-semibold">${escapeHtml(d.crowd_level)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderSavedRoutes() {
+      const saved = state.routes.filter((r) => savedRouteIds.includes(r.id));
+      document.getElementById('saved-count-label').textContent = `${saved.length} saved`;
+      const grid = document.getElementById('saved-routes-grid');
+      grid.innerHTML = saved.map((r) => `
+        <article class="bw-surface bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base">${escapeHtml(r.label)}</h3>
+              <p class="text-xs text-slate-600 bw-muted">${escapeHtml(r.fare_note)}</p>
+            </div>
+            <button type="button" data-remove-fav="${r.id}" class="px-3 py-1 rounded-lg border border-red-300 text-red-700 bw-btn-secondary text-xs font-semibold">Remove</button>
+          </div>
+        </article>
+      `).join('') || '<p class="text-sm text-slate-500">No saved routes yet. Save one from Plan Journey.</p>';
+
+      grid.querySelectorAll('[data-remove-fav]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSaveRoute(Number(btn.dataset.removeFav)));
+      });
+    }
+
+    function renderCommunity() {
+      document.getElementById('lf-list').innerHTML = state.lost_and_found.map((item) => `
+        <div class="p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+          <div class="flex justify-between font-bold">
+            <span>${escapeHtml(item.item_name)}</span>
+            <span>${escapeHtml(item.type)}</span>
+          </div>
+          <p class="text-slate-600 bw-muted">${escapeHtml(item.route_or_stop)} · ${escapeHtml(item.date)}</p>
+          <p class="font-medium">${escapeHtml(item.contact)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('fb-list').innerHTML = state.feedback.map((fb) => `
+        <div class="p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+          <div class="flex justify-between font-bold">
+            <span>${escapeHtml(fb.user_name)} · ${escapeHtml(fb.category)}</span>
+            <span>${fb.rating} ★</span>
+          </div>
+          <p class="text-slate-600 bw-muted">${escapeHtml(fb.message)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderEmergency() {
+      const tips = tipsMode === 'day'
+        ? [
+            'Stand behind the yellow safety line at local rail platforms until the train halts completely.',
+            'Keep UPI QR, NCMC Smart Card, or exact change ready before boarding.',
+            'Verify route code (e.g. Bus 101 vs MEMU-04) at multi-bay ISBT platforms.'
+          ]
+        : [
+            'Wait only in well-lit concourses near CISF/RPF booths or campus security gates.',
+            'Prefer guarded EXP-118 night shuttles or front bus seats near the driver after 9:00 PM.',
+            'Share your route number and departure time with family before boarding.'
+          ];
+      document.getElementById('safety-tips-list').innerHTML = tips.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+
+      const grid = document.getElementById('emergency-contacts-grid');
+      grid.innerHTML = state.emergency_contacts.map((c) => `
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <p class="text-xs font-bold uppercase text-red-700 bw-muted">${escapeHtml(c.category)}</p>
+          <p class="text-sm font-bold">${escapeHtml(c.service_name)}</p>
+          <div class="flex items-center gap-2">
+            <input type="text" data-emg-input="${c.id}" value="${escapeHtml(c.phone_number)}" class="flex-1 min-h-[36px] px-2.5 rounded-lg border border-slate-300 text-xs font-mono" />
+            <button type="button" data-emg-save="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] bw-btn-primary text-white text-xs font-semibold">Save</button>
+          </div>
+          <button type="button" data-emg-dial="${escapeHtml(c.phone_number)}" class="text-xs font-semibold text-red-700 underline">Dial ${escapeHtml(c.phone_number)}</button>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-emg-save]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.emgSave);
+          const phone = grid.querySelector(`[data-emg-input="${id}"]`).value.trim();
+          if (isBackendOnline && authToken) {
+            try {
+              const updated = await apiFetch(`/api/emergency-contacts/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ phone_number: phone, verified: true })
+              });
+              state.emergency_contacts = state.emergency_contacts.map((x) => (x.id === id ? updated : x));
+              showToast('Emergency contact updated in SQLite!');
+              return;
+            } catch (err) {
+              showToast(err.message);
+              return;
+            }
+          }
+          state.emergency_contacts = state.emergency_contacts.map((x) => (x.id === id ? { ...x, phone_number: phone } : x));
+          showToast('Saved locally (Sign in with live backend to sync SQLite).');
+        });
+      });
+
+      grid.querySelectorAll('[data-emg-dial]').forEach((btn) => {
+        btn.addEventListener('click', () => openSosConfirm(btn.dataset.emgDial));
+      });
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifications-list');
+      document.getElementById('alerts-count').textContent = `${state.notifications.length} alerts`;
+      list.innerHTML = state.notifications.slice(0, 4).map((n) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 bw-surface flex items-start justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold">${escapeHtml(n.title)} ${n.is_read ? '(Read)' : ''}</p>
+            <p class="text-slate-600 bw-muted mt-0.5">${escapeHtml(n.message)}</p>
+          </div>
+          ${!n.is_read && authToken && isBackendOnline ? `<button type="button" data-read-notif="${n.id}" class="text-[11px] font-semibold text-[#2563EB] shrink-0">Mark Read</button>` : ''}
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-read-notif]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            const updated = await apiFetch(`/api/notifications/${btn.dataset.readNotif}/read`, { method: 'PATCH' });
+            state.notifications = state.notifications.map((n) => (n.id === updated.id ? updated : n));
+            renderNotifications();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      });
+    }
+
+    async function fetchHistory() {
+      if (!authToken || !isBackendOnline) return;
+      try {
+        if (historyFilter === 'weekend') {
+          const wk = await apiFetch('/api/history/weekend');
+          userHistory = wk.trips || [];
+        } else {
+          userHistory = await apiFetch('/api/history');
+        }
+        const card = document.getElementById('history-card');
+        card.classList.remove('hidden');
+        document.getElementById('history-list').innerHTML = userHistory.slice(0, 8).map((h) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+            <div>
+              <span class="font-semibold">${escapeHtml(h.origin_name)} → ${escapeHtml(h.destination_name)}</span>
+              <div class="text-[11px] text-slate-500 bw-muted">
+                ${escapeHtml(h.travel_date || '')} ${h.day_of_week ? `· ${escapeHtml(h.day_of_week)}` : ''}
+                ${h.is_weekend ? '· Weekend' : h.day_type ? '· Weekday' : ''}
+              </div>
+            </div>
+            <span class="text-slate-500 uppercase text-[11px] font-semibold">${escapeHtml(h.mode_filter)}</span>
+          </div>
+        `).join('') || `<p class="text-slate-500">${historyFilter === 'weekend' ? 'No weekend travel history recorded yet.' : 'No searches recorded yet.'}</p>`;
+      } catch {
+        // Ignore
+      }
+    }
+
+    function openSosConfirm(phone) {
+      document.getElementById('sos-modal-text').textContent = `Open phone dialer to call ${phone}?`;
+      document.getElementById('sos-dial-link').href = `tel:${phone}`;
+      document.getElementById('sos-modal').classList.remove('hidden');
+    }
+
+    function openAuthModal(mode = 'login') {
+      const modal = document.getElementById('auth-modal');
+      const body = document.getElementById('auth-modal-body');
+      modal.classList.remove('hidden');
+
+      if (currentUser) {
+        body.innerHTML = `
+          <div class="space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+              <p><strong>Name:</strong> ${escapeHtml(currentUser.name)}</p>
+              <p><strong>Email:</strong> ${escapeHtml(currentUser.email)}</p>
+              <p><strong>Saved Routes:</strong> ${savedRouteIds.length}</p>
+            </div>
+            <form id="contact-update-form" class="space-y-2.5 pt-1">
+              <p class="text-xs font-bold uppercase tracking-wide text-slate-600">User Contact Details</p>
+              <input id="contact-phone" type="tel" value="${escapeHtml(currentUser.phone_number || '')}" placeholder="Your Phone Number (e.g. +91-9876543210)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+              <input id="contact-emg-name" type="text" value="${escapeHtml(currentUser.emergency_contact_name || '')}" placeholder="Emergency Contact Name" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+              <input id="contact-emg-phone" type="tel" value="${escapeHtml(currentUser.emergency_contact_phone || '')}" placeholder="Emergency Contact Phone" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+              <p id="contact-error" class="hidden text-xs font-semibold text-red-600"></p>
+              <button type="submit" class="bw-btn-primary w-full min-h-[40px] rounded-xl bg-[#1E3A8A] text-white text-xs font-semibold">Save Contact Details</button>
+            </form>
+            <button type="button" id="logout-btn" class="w-full min-h-[40px] rounded-xl bg-red-600 text-white text-xs font-semibold">Sign Out</button>
+          </div>
+        `;
+        document.getElementById('contact-update-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('contact-error');
+          errEl.classList.add('hidden');
+          const payload = {};
+          const phone = document.getElementById('contact-phone').value.trim();
+          const emgName = document.getElementById('contact-emg-name').value.trim();
+          const emgPhone = document.getElementById('contact-emg-phone').value.trim();
+          if (phone) payload.phone_number = phone;
+          if (emgName) payload.emergency_contact_name = emgName;
+          if (emgPhone) payload.emergency_contact_phone = emgPhone;
+          try {
+            currentUser = await apiFetch('/api/user/contact', {
+              method: 'PUT',
+              body: JSON.stringify(payload)
+            });
+            showToast('Contact details saved!');
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        });
+        document.getElementById('logout-btn').addEventListener('click', () => {
+          authToken = null;
+          currentUser = null;
+          document.getElementById('history-card').classList.add('hidden');
+          modal.classList.add('hidden');
+          applyThemeAndLang();
+          showToast('Signed out.');
+        });
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl text-xs font-semibold">
+          <button type="button" id="tab-login" class="py-2 rounded-lg ${mode === 'login' ? 'bg-[#1E3A8A] text-white' : ''}">Sign In</button>
+          <button type="button" id="tab-signup" class="py-2 rounded-lg ${mode === 'signup' ? 'bg-[#1E3A8A] text-white' : ''}">Sign Up</button>
+        </div>
+        <form id="auth-form" class="space-y-3">
+          ${mode === 'signup' ? '<input id="auth-name" type="text" required placeholder="Full Name" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm" />' : ''}
+          <input id="auth-email" type="email" required placeholder="Email Address" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm" />
+          <input id="auth-password" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 text-sm" />
+          ${mode === 'signup' ? `
+            <input id="auth-phone" type="tel" placeholder="Phone Number (Optional, e.g. +91-9876543210)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="auth-emg-name" type="text" placeholder="Emergency Contact Name (Optional)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+            <input id="auth-emg-phone" type="tel" placeholder="Emergency Contact Phone (Optional)" class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 text-xs" />
+          ` : ''}
+          <p id="auth-error" class="hidden text-xs font-semibold text-red-600"></p>
+          <button type="submit" class="bw-btn-primary w-full min-h-[42px] rounded-xl bg-[#059669] text-white text-sm font-semibold">${mode === 'login' ? 'Sign In' : 'Create Account'}</button>
+        </form>
+      `;
+
+      document.getElementById('tab-login').addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('tab-signup').addEventListener('click', () => openAuthModal('signup'));
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('auth-error');
+        errBox.classList.add('hidden');
+        try {
+          if (!isBackendOnline) throw new Error('Start FastAPI backend (uvicorn main:app --reload) to authenticate.');
+          const email = document.getElementById('auth-email').value.trim();
+          const password = document.getElementById('auth-password').value;
+          const payload = mode === 'signup'
+            ? { name: document.getElementById('auth-name').value.trim(), email, password, preferred_language: lang, high_contrast_mode: highContrast }
+            : { email, password };
+          if (mode === 'signup') {
+            const phone = document.getElementById('auth-phone').value.trim();
+            const emgName = document.getElementById('auth-emg-name').value.trim();
+            const emgPhone = document.getElementById('auth-emg-phone').value.trim();
+            if (phone) payload.phone_number = phone;
+            if (emgName) payload.emergency_contact_name = emgName;
+            if (emgPhone) payload.emergency_contact_phone = emgPhone;
+          }
+          const endpoint = mode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+          const res = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+          authToken = res.access_token;
+          currentUser = res.user;
+          const favs = await apiFetch('/api/favourites');
+          savedRouteIds = favs.map((f) => f.route_id);
+          const notifs = await apiFetch('/api/notifications');
+          state.notifications = notifs;
+          renderNotifications();
+          fetchHistory();
+          applyThemeAndLang();
+          modal.classList.add('hidden');
+          showToast(mode === 'signup' ? 'Account created & signed in!' : 'Signed in successfully!');
+          runJourneySearch();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+        }
+      });
+    }
+
+    async function initApp() {
+      try {
+        const boot = await apiFetch('/api/bootstrap');
+        state = boot;
+        setConnectionStatus(true);
+      } catch {
+        setConnectionStatus(false);
+      }
+
+      populateStopSelectors();
+      applyThemeAndLang();
+      renderNotifications();
+      runJourneySearch();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // Event bindings
+    document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach((b) =>
+      b.addEventListener('click', () => switchTab(b.dataset.tab))
+    );
+    document.getElementById('brand-home-btn').addEventListener('click', () => switchTab('plan'));
+    document.getElementById('mobile-menu-btn').addEventListener('click', () =>
+      document.getElementById('mobile-drawer').classList.toggle('hidden')
+    );
+
+    const toggleLang = async (next) => {
+      lang = next;
+      applyThemeAndLang();
+      if (isBackendOnline && authToken) {
+        try { await apiFetch('/api/auth/preferences', { method: 'PATCH', body: JSON.stringify({ preferred_language: lang }) }); } catch {}
+      }
+    };
+    document.getElementById('lang-en-btn').addEventListener('click', () => toggleLang('en'));
+    document.getElementById('lang-hi-btn').addEventListener('click', () => toggleLang('hi'));
+    document.getElementById('lang-en-mobile').addEventListener('click', () => toggleLang('en'));
+    document.getElementById('lang-hi-mobile').addEventListener('click', () => toggleLang('hi'));
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', async () => {
+      highContrast = !highContrast;
+      applyThemeAndLang();
+      if (isBackendOnline && authToken) {
+        try { await apiFetch('/api/auth/preferences', { method: 'PATCH', body: JSON.stringify({ high_contrast_mode: highContrast }) }); } catch {}
+      }
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modeFilter = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          const active = b.dataset.mode === modeFilter;
+          b.className = `mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-[#1E3A8A] text-white bw-btn-primary' : 'text-slate-700'}`;
+        });
+        runJourneySearch();
+      });
+    });
+
+    document.querySelectorAll('.rider-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        riderType = btn.dataset.rider;
+        document.querySelectorAll('.rider-btn').forEach((b) => {
+          const active = b.dataset.rider === riderType;
+          b.className = `rider-btn px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold ${active ? 'bg-[#1E3A8A] text-white bw-btn-primary' : 'bg-white text-slate-700'}`;
+        });
+        runJourneySearch();
+      });
+    });
+
+    document.getElementById('swap-stops-btn').addEventListener('click', () => {
+      const o = document.getElementById('origin-select');
+      const d = document.getElementById('dest-select');
+      [o.value, d.value] = [d.value, o.value];
+      runJourneySearch();
+    });
+    document.getElementById('find-route-btn').addEventListener('click', runJourneySearch);
+    document.getElementById('close-missed-btn').addEventListener('click', () => document.getElementById('missed-helper-box').classList.add('hidden'));
+
+    document.getElementById('dir-search-input').addEventListener('input', renderDirectory);
+    document.getElementById('dir-mode-select').addEventListener('change', renderDirectory);
+    document.getElementById('dir-accessible-only').addEventListener('change', renderDirectory);
+    document.getElementById('detail-route-select').addEventListener('change', (e) => {
+      selectedDetailRouteId = Number(e.target.value);
+      renderRouteDetails();
+    });
+
+    document.getElementById('auth-open-btn').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('auth-close-btn').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
+    document.getElementById('rate-close-btn').addEventListener('click', () => document.getElementById('rate-modal').classList.add('hidden'));
+
+    document.getElementById('rate-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const stopId = Number(document.getElementById('rate-stop-id').value);
+      const payload = {
+        lighting_score: Number(document.getElementById('rate-lighting').value),
+        cleanliness_score: Number(document.getElementById('rate-cleanliness').value),
+        safety_score: Number(document.getElementById('rate-safety').value)
+      };
+      if (isBackendOnline) {
+        try {
+          const updated = await apiFetch(`/api/stops/${stopId}/rate`, { method: 'POST', body: JSON.stringify(payload) });
+          state.stops = state.stops.map((s) => (s.id === stopId ? updated : s));
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+      } else {
+        state.stops = state.stops.map((s) => (s.id === stopId ? { ...s, ...payload, rating_count: s.rating_count + 1 } : s));
+      }
+      document.getElementById('rate-modal').classList.add('hidden');
+      renderRouteDetails();
+      showToast('Stop safety rating saved!');
+    });
+
+    document.getElementById('lf-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        type: document.getElementById('lf-type').value,
+        item_name: document.getElementById('lf-item').value.trim(),
+        route_or_stop: document.getElementById('lf-location').value.trim(),
+        date: document.getElementById('lf-date').value,
+        contact: document.getElementById('lf-contact').value.trim()
+      };
+      if (isBackendOnline) {
+        try {
+          const created = await apiFetch('/api/lost-and-found', { method: 'POST', body: JSON.stringify(payload) });
+          state.lost_and_found.unshift(created);
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+      } else {
+        state.lost_and_found.unshift({ id: Date.now(), ...payload });
+      }
+      e.target.reset();
+      renderCommunity();
+      showToast('Lost & Found report posted!');
+    });
+
+    document.getElementById('fb-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        user_name: document.getElementById('fb-name').value.trim(),
+        category: document.getElementById('fb-category').value,
+        rating: Number(document.getElementById('fb-rating').value),
+        message: document.getElementById('fb-message').value.trim()
+      };
+      if (isBackendOnline) {
+        try {
+          const created = await apiFetch('/api/feedback', { method: 'POST', body: JSON.stringify(payload) });
+          state.feedback.unshift(created);
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+      } else {
+        state.feedback.unshift({ id: Date.now(), ...payload });
+      }
+      e.target.reset();
+      renderCommunity();
+      showToast('Feedback submitted!');
+    });
+
+    const setHistoryFilter = (next) => {
+      historyFilter = next;
+      const allBtn = document.getElementById('history-filter-all');
+      const wkndBtn = document.getElementById('history-filter-weekend');
+      allBtn.className = `px-2 py-0.5 rounded-md ${next === 'all' ? 'bg-[#1E3A8A] text-white bw-btn-primary' : 'text-slate-700'}`;
+      wkndBtn.className = `px-2 py-0.5 rounded-md ${next === 'weekend' ? 'bg-[#1E3A8A] text-white bw-btn-primary' : 'text-slate-700'}`;
+      fetchHistory();
+    };
+    document.getElementById('history-filter-all').addEventListener('click', () => setHistoryFilter('all'));
+    document.getElementById('history-filter-weekend').addEventListener('click', () => setHistoryFilter('weekend'));
+
+    document.getElementById('clear-history-btn').addEventListener('click', async () => {
+      if (!authToken || !isBackendOnline) return;
+      try {
+        await apiFetch('/api/history', { method: 'DELETE' });
+        fetchHistory();
+        showToast('Search history cleared.');
+      } catch {}
+    });
+
+    document.getElementById('sos-trigger-btn').addEventListener('click', () => openSosConfirm('112'));
+    document.getElementById('sos-cancel-btn').addEventListener('click', () => document.getElementById('sos-modal').classList.add('hidden'));
+    document.getElementById('tips-day-btn').addEventListener('click', () => { tipsMode = 'day'; renderEmergency(); });
+    document.getElementById('tips-night-btn').addEventListener('click', () => { tipsMode = 'night'; renderEmergency(); });
+    document.getElementById('share-journey-btn').addEventListener('click', async () => {
+      const origin = state.stops.find((s) => s.id === Number(document.getElementById('origin-select').value));
+      const dest = state.stops.find((s) => s.id === Number(document.getElementById('dest-select').value));
+      const text = `Safe Journey Update: Travelling from ${origin?.name || 'Origin'} to ${dest?.name || 'Destination'} via Public Transport Helper.`;
+      try { await navigator.clipboard.writeText(text); } catch {}
+      showToast('Journey summary copied to clipboard!');
+    });
+
+    initApp();
+  </script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated commuter profile, contact details, and preferences stored under users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "full_name": {
+          "type": "string",
+          "description": "User full display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Primary email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "phone_number": {
+          "type": "string",
+          "description": "Mobile contact number.",
+          "maxLength": 30
+        },
+        "country": {
+          "type": "string",
+          "description": "Country of residence.",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "description": "State or union territory.",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "City name.",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "description": "Complete residential or campus address.",
+          "maxLength": 300
+        },
+        "postal_code": {
+          "type": "string",
+          "description": "Postal or PIN code.",
+          "maxLength": 20
+        },
+        "date_of_birth": {
+          "type": "string",
+          "description": "Optional date of birth in YYYY-MM-DD format.",
+          "maxLength": 20
+        },
+        "profile_photo_url": {
+          "type": "string",
+          "description": "HTTPS URL to avatar in Firebase Storage or external image host.",
+          "maxLength": 1000
+        },
+        "preferred_language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "UI language preference."
+        },
+        "high_contrast_mode": {
+          "type": "boolean",
+          "description": "Whether Black & White high-contrast mode is enabled."
+        },
+        "saved_route_ids": {
+          "type": "array",
+          "description": "Bounded list of saved transit route IDs (max 50)."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user document was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user document was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "full_name",
+        "email",
+        "phone_number",
+        "country",
+        "state",
+        "city",
+        "address",
+        "postal_code",
+        "date_of_birth",
+        "profile_photo_url",
+        "preferred_language",
+        "high_contrast_mode",
+        "saved_route_ids",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "TravelHistoryEntry": {
+      "title": "TravelHistoryEntry",
+      "description": "Manual or booking-synced trip record owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "trip_id": {
+          "type": "string",
+          "description": "Document ID of the travel history entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "starting_location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "departure_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "number_of_travellers": {
+          "type": "integer"
+        },
+        "travel_category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "booking_id": {
+          "type": "string",
+          "description": "Nullable booking reference ID when trip_source is Booking.",
+          "maxLength": 64
+        },
+        "booking_status": {
+          "type": "string",
+          "enum": ["Upcoming", "Completed", "Cancelled"]
+        },
+        "trip_description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "images": {
+          "type": "array",
+          "description": "Optional travel image URLs (max 4)."
+        },
+        "trip_source": {
+          "type": "string",
+          "enum": ["Manual", "Booking"]
+        },
+        "day_of_week": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "is_weekend": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trip_id",
+        "uid",
+        "destination",
+        "starting_location",
+        "departure_date",
+        "return_date",
+        "number_of_travellers",
+        "travel_category",
+        "booking_id",
+        "booking_status",
+        "trip_description",
+        "images",
+        "trip_source",
+        "day_of_week",
+        "is_weekend",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Confirmed or historical transit booking owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "starting_location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "travel_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "number_of_travellers": {
+          "type": "integer"
+        },
+        "travel_category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "fare_amount": {
+          "type": "number"
+        },
+        "payment_status": {
+          "type": "string",
+          "enum": ["Paid", "Pending", "Refunded"]
+        },
+        "booking_status": {
+          "type": "string",
+          "enum": ["Confirmed", "Completed", "Cancelled"]
+        },
+        "linked_trip_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "booking_id",
+        "uid",
+        "destination",
+        "starting_location",
+        "travel_date",
+        "return_date",
+        "number_of_travellers",
+        "travel_category",
+        "fare_amount",
+        "payment_status",
+        "booking_status",
+        "linked_trip_id",
+        "created_at",
+        "updated_at"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile, contact details, preferences, and saved route IDs restricted strictly to the authenticated owner."
+    },
+    "/travelHistory/{tripId}": {
+      "schema": {
+        "$ref": "#/entities/TravelHistoryEntry"
+      },
+      "description": "User travel history entries (Manual trips and Booking-synced records) scoped by uid."
+    },
+    "/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/BookingRecord"
+      },
+      "description": "User transit bookings scoped by uid and atomically synced with travelHistory."
+    }
+  }
+}
